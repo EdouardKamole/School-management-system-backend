@@ -1,0 +1,301 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+ // directUrl = env("DIRECT_URL")
+}
+
+
+model School {
+  id              String       @id @default(uuid())
+  name            String
+  email           String       @unique
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  logo            String?
+  schoolType      String
+  users           User[]
+  students        Student[]
+  parents         Parent[]
+  teachers        Teacher[]
+  classes         Class[]
+  subjects        Subject[]
+  scores          Score[]
+  assignments     Assignment[]
+  submissions     Submission[]
+  schedules       Schedule[]
+  staffs          Staff[]
+  announcement SchoolAnnouncement[]
+  transactions  Transaction[]
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  passwordResetToken String?
+  fullName           String
+  email              String   @unique
+  userName           String?
+  role               Role
+  password           String
+  img                String?
+  phone              String?
+  isSuspended        Boolean  @default(false)
+  schoolId           String?
+  school             School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student            Student?
+  teacher            Teacher?
+  parent             Parent?
+  staff              Staff?
+  materials          Material[]
+  refreshToken       RefreshToken?
+  remarks Remark[]
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+  SUPER_ADMIN
+  STAFF
+}
+
+model Student {
+  id            String   @id @default(uuid())
+  fullName String
+  birthDate     DateTime
+  guardianEmail String
+  guardianPhone String
+  guardianName  String
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolId      String
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classId       String
+  class         Class    @relation(fields: [classId], references: [id])
+  parents       Parent[]
+  submissions   Submission[]
+  scores        Score[]
+  attendance    Attendance[]
+  transactions Transaction[]
+  remarks Remark[]
+}
+
+model Teacher {
+  fullName String
+  id        String @id @default(uuid())
+  userId    String @unique
+  email   String   @default("email@edu")
+  phone String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolId  String
+  school    School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classes     Class[]
+  assignments Assignment[]
+  schedules   Schedule[]
+  subjects    Subject[]
+}
+
+model Parent {
+  fullName String
+  id       String    @id @default(uuid())
+  userId   String    @unique
+  email   String   @default("email@edu")
+  phone  String   @default("+232367342")
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolId String
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  wards    Student[]
+}
+
+model Staff {
+  id String @id  @default(uuid())
+  fullName String
+  schoolId String
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userId String @unique
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Class {
+  id          String     @id @default(uuid())
+  name        String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  schoolId    String
+  capacity    Int
+  school      School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherId   String?
+  teacher     Teacher?    @relation(fields: [teacherId], references: [id])
+  students    Student[]
+  assignments Assignment[]
+  schedules   Schedule[]
+  attendance  Attendance[]
+  announcement classAnnouncement[]
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  teacherId String?
+  teacher   Teacher?  @relation(fields: [teacherId], references: [id])
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  scores    Score[]
+  materials  Material[] 
+}
+
+model Score {
+  id        String   @id @default(uuid())
+  score     Int
+  maxScore Int @default(100)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model Assignment {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  schoolId    String
+  school      School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherId   String?
+  teacher     Teacher?    @relation(fields: [teacherId], references: [id])
+  classId     String
+  class       Class      @relation(fields: [classId], references: [id])
+  submissions Submission[]
+}
+
+model Submission {
+  id           String   @id @default(uuid())
+  createdAt    DateTime @default(now())
+  contentUrl      String
+  updatedAt    DateTime @updatedAt
+  studentId    String
+  student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  schoolId     String
+  school       School     @relation(fields: [schoolId], references: [id])
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+}
+
+model Schedule {
+  id          String    @id @default(uuid())
+  title       String
+  description  String?
+  date        DateTime
+  duration    String?
+  type        String
+  isCompleted Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdBy   String?
+  creator     Teacher?   @relation(fields: [createdBy], references: [id])
+  classId     String
+  class       Class     @relation(fields: [classId], references: [id])
+  schoolId    String
+  school      School    @relation(fields: [schoolId], references: [id],onDelete: Cascade)
+}
+
+model Transaction {
+  id String @id @default(uuid())
+  amount Int
+  date DateTime
+  type String
+  schoolId String
+  status String @default("pending")
+  studentId String
+  student Student @relation(fields: [studentId], references: [id])
+  school School @relation(fields: [schoolId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+model Remark{
+  id String @id @default(uuid())
+  remark String
+  studentId String
+  student Student @relation(fields: [studentId], references: [id])
+  createdAt DateTime @default(now())
+  schoolId String
+  updatedAt DateTime @updatedAt
+  userId String
+  creator User @relation(fields: [userId], references: [id])
+}
+
+model Attendance {
+  id String @id @default(uuid())
+  studentId String
+  classId String
+  schoolId String
+  date DateTime @default(now())
+  status AttendanceStatus
+  student Student @relation(fields: [studentId], references: [id])
+  class Class @relation(fields: [classId], references: [id])
+  @@unique([studentId, classId, date])
+  createdAt DateTime @default(now())
+}
+
+model SchoolAnnouncement {
+  id String @id @default(uuid())
+  title String
+  details String
+  schoolId String
+  school School @relation(fields: [schoolId], references: [id])
+  createdAt DateTime @default(now())
+  creatorId String
+}
+
+model classAnnouncement {
+  id String @id @default(uuid())
+  title String
+  details String
+  classId String
+  class Class @relation(fields: [classId], references: [id])
+  createdAt DateTime @default(now())
+  schoolId String
+}
+
+model Material {
+  id String @id @default(uuid())
+  title String
+  type String
+  url String
+  uploadedAt DateTime @default(now())
+  subjectId String
+  uploaderId String
+  schoolId String
+  subject Subject @relation(fields: [subjectId], references: [id])
+  uploader User @relation(fields: [uploaderId], references: [id])
+}
+
+model RefreshToken {
+  id  String @id @default(uuid())
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token String @unique
+  createdAt DateTime @default(now())
+}
+
